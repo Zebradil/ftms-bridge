@@ -7,7 +7,12 @@
   };
 
   outputs =
-    { nixpkgs, crane, ... }:
+    {
+      self,
+      nixpkgs,
+      crane,
+      ...
+    }:
     let
       supportedSystems = [
         "aarch64-darwin"
@@ -90,6 +95,46 @@
         {
           ftms-bridge-arm64 = mkBridge pkgs.pkgsCross.aarch64-multiplatform-musl;
           ftms-bridge-amd64 = mkBridge pkgs.pkgsCross.musl64;
+        };
+
+      # What CI builds (nix-ci discovers `checks`). x86_64-linux only: bluer and
+      # libusb need Linux, and the Pi binary is a cross build from x86_64.
+      checks.x86_64-linux =
+        let
+          pkgs = import nixpkgs { system = "x86_64-linux"; };
+          lib = pkgs.lib;
+          craneLib = crane.mkLib pkgs;
+          # Tests include_str! the captured fixtures, so they need tests/fixtures
+          # on top of the release build's sources.
+          src = lib.fileset.toSource {
+            root = ./.;
+            fileset = lib.fileset.unions [
+              ./Cargo.toml
+              ./Cargo.lock
+              ./src
+              ./tests/fixtures
+            ];
+          };
+          commonArgs = {
+            inherit src;
+            strictDeps = true;
+            # libusb1-sys and libdbus-sys build their vendored C with pkg-config.
+            nativeBuildInputs = [ pkgs.pkg-config ];
+          };
+          cargoArtifacts = craneLib.buildDepsOnly commonArgs;
+        in
+        {
+          fmt = craneLib.cargoFmt { inherit src; };
+          clippy = craneLib.cargoClippy (
+            commonArgs
+            // {
+              inherit cargoArtifacts;
+              cargoClippyExtraArgs = "--all-targets -- -D warnings";
+            }
+          );
+          test = craneLib.cargoTest (commonArgs // { inherit cargoArtifacts; });
+          # The Pi release binary; building it on main also caches it for `mise run build-rust`.
+          release-arm64 = self.packages.x86_64-linux.ftms-bridge-arm64;
         };
 
       apps = forAllSystems (
