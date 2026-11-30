@@ -70,7 +70,7 @@ async def find_bridge(args):
     )
     if not device:
         raise SystemExit(
-            f"Bridge {args.name!r} not found. Check App Endpoint logs and BLEBRIDGE_BLE_NAME."
+            f"Bridge {args.name!r} not found. Check App Endpoint logs and FTMS_BRIDGE_BLE_NAME."
         )
     return device
 

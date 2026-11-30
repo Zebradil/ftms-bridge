@@ -3,21 +3,21 @@
 #   docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d
 # Developers use compose.rust.yaml + `mise run deploy-rust` for a locally built image instead.
 services:
-  blebridge:
-    image: ghcr.io/zebradil/blebridge:latest
-    container_name: blebridge
+  ftms-bridge:
+    image: ghcr.io/zebradil/ftms-bridge:latest
+    container_name: ftms-bridge
     restart: unless-stopped
     network_mode: host
     # Optional configuration (all have sensible defaults):
     # environment:
     #   # Pin the treadmill MAC if it isn't auto-discovered (e.g. FitShow "FS-"
     #   # modules that advertise no FTMS UUID until after connect):
-    #   - BLEBRIDGE_TREADMILL_MAC=AA:BB:CC:DD:EE:FF
+    #   - FTMS_BRIDGE_TREADMILL_MAC=AA:BB:CC:DD:EE:FF
     #   # Name the App Endpoint advertises to mobile apps (default BLE_Bridge_Treadmill):
-    #   - BLEBRIDGE_BLE_NAME=My Treadmill
+    #   - FTMS_BRIDGE_BLE_NAME=My Treadmill
     #   # Force adapter roles (default: auto; one adapter -> Degraded Mode, App Endpoint off):
-    #   - BLEBRIDGE_LINK_ADAPTER=hci0
-    #   - BLEBRIDGE_APP_ADAPTER=hci1
+    #   - FTMS_BRIDGE_LINK_ADAPTER=hci0
+    #   - FTMS_BRIDGE_APP_ADAPTER=hci1
     volumes:
       - /run/dbus:/run/dbus
     devices:

@@ -1,8 +1,8 @@
-# blebridge
+# ftms-bridge
 
 Bridges a BLE FTMS treadmill to ANT+ (Garmin watches) and re-advertises as a BLE peripheral for mobile app control.
 
-Forked from [roethigj/blebridge](https://github.com/roethigj/blebridge). This fork adds Docker/Docker Compose support for headless deployment on a Raspberry Pi.
+Inspired by [roethigj/blebridge](https://github.com/roethigj/blebridge), which this project started as a fork of. It has since been rewritten in Rust (see [ADR-0001](docs/adr/0001-rust-rewrite.md)) and is maintained independently.
 
 ## How it works
 
@@ -114,11 +114,11 @@ Build the image locally and push it to the Pi in one step — no building on the
 resource-constrained Pi:
 
 ```bash
-mise run deploy-rust          # cross-builds blebridge:local, loads it onto the Pi, then `up -d`
+mise run deploy-rust          # cross-builds ftms-bridge:local, loads it onto the Pi, then `up -d`
 ```
 
 Under the hood `deploy-rust` runs `build-rust` (nix pkgsCross → static-musl
-binary → `blebridge:local` image tar via buildx) and then loads the tar onto the
+binary → `ftms-bridge:local` image tar via buildx) and then loads the tar onto the
 Pi and starts `compose.rust.yaml`. Select the arch with `TARGET_ARCH` (default
 `arm64`, the Pi):
 
@@ -169,7 +169,7 @@ Use it in two passes:
 Options:
 
 ```bash
-nix run .#test-bt -- --name My_Bridge_Name       # if BLEBRIDGE_BLE_NAME is set
+nix run .#test-bt -- --name My_Bridge_Name       # if FTMS_BRIDGE_BLE_NAME is set
 nix run .#test-bt -- --address AA:BB:CC:DD:EE:FF # skip scan and connect directly
 nix run .#test-bt -- --capture-seconds 60        # longer live capture
 nix run .#test-bt -- --allow-no-frames           # idle-mode check
@@ -202,7 +202,7 @@ BLE_central connected
 
 **Container won't start / exits immediately**
 
-Check logs: `docker compose logs blebridge`
+Check logs: `docker compose logs ftms-bridge`
 
 **Bluetooth adapter not found / cannot power adapter**
 
@@ -223,7 +223,7 @@ echo "blacklist ant_usb" | sudo tee /etc/modprobe.d/blacklist-ant.conf && sudo r
 Check adapter order inside the container:
 
 ```bash
-docker exec blebridge bluetoothctl list
+docker exec ftms-bridge bluetoothctl list
 ```
 
 If adapters are in the wrong order, change `x` in `src/blebridge/__main__.py` (0 or 1) and rebuild.

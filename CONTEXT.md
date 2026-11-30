@@ -1,6 +1,6 @@
 # CONTEXT
 
-Glossary of domain terms for blebridge. Terms here are canonical — code, docs, and discussion use them exactly.
+Glossary of domain terms for ftms-bridge. Terms here are canonical — code, docs, and discussion use them exactly.
 
 ## Terms
 

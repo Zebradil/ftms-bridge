@@ -30,7 +30,7 @@ description = "Build the Rust bridge into a local docker image tar via nix pkgsC
 # Default local build: nix pkgsCross produces the static-musl binary (no docker,
 # no rustup), then buildx wraps it in the FROM-scratch Dockerfile.rust. buildx is
 # the only docker step, so DOCKER_HOST='' forces it LOCAL (even though .envrc
-# points DOCKER_HOST at the Pi). dist/<arch>/blebridge layout matches CI.
+# points DOCKER_HOST at the Pi). dist/<arch>/ftms-bridge layout matches CI.
 env = { DOCKER_HOST = '' }
 run = '''
 set -euo pipefail
@@ -39,12 +39,12 @@ case "$TARGET_ARCH" in
   arm64|amd64) ;;
   *) echo "TARGET_ARCH must be arm64 or amd64, got: $TARGET_ARCH" >&2; exit 1 ;;
 esac
-nix build ".#packages.x86_64-linux.blebridge-$TARGET_ARCH" -L --out-link "result-$TARGET_ARCH"
+nix build ".#packages.x86_64-linux.ftms-bridge-$TARGET_ARCH" -L --out-link "result-$TARGET_ARCH"
 mkdir -p "dist/$TARGET_ARCH"
-cp -f "result-$TARGET_ARCH/bin/blebridge" "dist/$TARGET_ARCH/blebridge"
-chmod +w "dist/$TARGET_ARCH/blebridge"
+cp -f "result-$TARGET_ARCH/bin/ftms-bridge" "dist/$TARGET_ARCH/ftms-bridge"
+chmod +w "dist/$TARGET_ARCH/ftms-bridge"
 docker buildx build --platform "linux/$TARGET_ARCH" -f Dockerfile.rust \
-  --output type=docker,dest=blebridge-rust.tar -t blebridge:local dist
+  --output type=docker,dest=ftms-bridge-rust.tar -t ftms-bridge:local dist
 '''
 
 [tasks.build-rust-cross]
@@ -62,9 +62,9 @@ case "$TARGET_ARCH" in
 esac
 cross build --release --target "$triple"
 mkdir -p "dist/$TARGET_ARCH"
-cp -f "target/$triple/release/blebridge" "dist/$TARGET_ARCH/blebridge"
+cp -f "target/$triple/release/ftms-bridge" "dist/$TARGET_ARCH/ftms-bridge"
 docker buildx build --platform "linux/$TARGET_ARCH" -f Dockerfile.rust \
-  --output type=docker,dest=blebridge-rust.tar -t blebridge:local dist
+  --output type=docker,dest=ftms-bridge-rust.tar -t ftms-bridge:local dist
 '''
 
 [tasks.deploy-rust]
@@ -73,7 +73,7 @@ depends = ["build-rust"]
 # No DOCKER_HOST override here: load + compose run against the Pi from .envrc.
 run = '''
 set -euo pipefail
-docker load -i blebridge-rust.tar
+docker load -i ftms-bridge-rust.tar
 docker compose -f compose.rust.yaml up -d
 '''
 

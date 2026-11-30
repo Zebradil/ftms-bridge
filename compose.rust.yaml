@@ -1,12 +1,12 @@
 # Developer deploy: run the locally built Rust image on the Pi.
-# Driven by `mise run deploy-rust`, which cross-builds `blebridge:local`,
+# Driven by `mise run deploy-rust`, which cross-builds `ftms-bridge:local`,
 # loads the tar onto the Pi (via DOCKER_HOST), then `up -d` here.
 # pull_policy:never keeps the Pi from reaching ghcr for this local-only tag.
 services:
-  blebridge:
-    image: blebridge:local
+  ftms-bridge:
+    image: ftms-bridge:local
     pull_policy: never
-    container_name: blebridge
+    container_name: ftms-bridge
     restart: unless-stopped
     network_mode: host
     # NOTE: C1:5C:7A:44:82:B9 is the treadmill's Bluetooth AUDIO module (A2DP),
@@ -18,7 +18,7 @@ services:
       # probing it crashes the fragile BlueZ 5.55 daemon. Matched by MAC (stable),
       # not hciN (renumbers on reboot / USB re-plug). Remaining adapters are
       # auto-selected by probing which can advertise — no role pinning needed.
-      - BLEBRIDGE_SKIP_ADAPTERS=00:1A:7D:DA:71:0B
+      - FTMS_BRIDGE_SKIP_ADAPTERS=00:1A:7D:DA:71:0B
       # Role pin, NOT optional: the ASUS BT500's RTL8761BU firmware (fw
       # 0x09a98a6b) never sends LE Enhanced Connection Complete for connections
       # to its own extended advertisement — the kernel drops all ACL from the
@@ -29,11 +29,11 @@ services:
       # then auto-picks the remaining radio whatever hciN the USB dongle gets
       # after a replug. Verified end-to-end with tools/fake_treadmill.py +
       # tools/test_bt.py on 2026-07-05.
-      - BLEBRIDGE_APP_ADAPTER=hci0
+      - FTMS_BRIDGE_APP_ADAPTER=hci0
     # Optional overrides if you ever need a specific split:
-    #   - BLEBRIDGE_LINK_ADAPTER=hci0
-    #   - BLEBRIDGE_APP_ADAPTER=hci2
-    #   - BLEBRIDGE_TREADMILL_MAC=C1:5C:7A:44:82:BA
+    #   - FTMS_BRIDGE_LINK_ADAPTER=hci0
+    #   - FTMS_BRIDGE_APP_ADAPTER=hci2
+    #   - FTMS_BRIDGE_TREADMILL_MAC=C1:5C:7A:44:82:BA
     volumes:
       - /run/dbus:/run/dbus
     devices:
