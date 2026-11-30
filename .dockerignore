@@ -1,6 +1,0 @@
-.git
-.gitignore
-gui2.py
-qt_brigde.py
-__pycache__
-*.pyc

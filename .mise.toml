@@ -1,29 +1,6 @@
 [tools]
+# Runs the standalone BLE test rigs in tools/ (`uv run --no-project --with ...`).
 uv = "latest"
-
-[tasks.setup]
-description = "Install dependencies"
-run = "uv-fhs sync --all-extras"
-
-[tasks.run]
-description = "Run the blebridge application locally"
-run = "uv-fhs run python -m blebridge"
-
-[tasks.gui]
-description = "Run the optional UI locally"
-run = "uv-fhs run python -m blebridge.gui2"
-
-[tasks.build]
-description = "Build the docker image for arm64"
-env = { DOCKER_HOST = '' }
-run = "docker buildx build --platform linux/arm64 -t blebridge:latest --output type=docker,dest=blebridge.tar ."
-
-[tasks.deploy]
-description = "Deploy the application using docker compose"
-run = '''
-docker load -i blebridge.tar
-docker compose up -d
-'''
 
 [tasks.build-rust]
 description = "Build the Rust bridge into a local docker image tar via nix pkgsCross (TARGET_ARCH=arm64|amd64)"
@@ -86,4 +63,4 @@ docker compose -f compose.example.yaml up -d
 
 [tasks.logs]
 description = "Tail docker compose logs"
-run = "docker compose logs -f"
+run = "docker compose -f compose.rust.yaml logs -f"

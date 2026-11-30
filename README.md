@@ -6,11 +6,15 @@ Inspired by [roethigj/blebridge](https://github.com/roethigj/blebridge), which t
 
 ## How it works
 
-Three concurrent threads run in a 250ms loop:
+A single static Rust binary plays three roles (terms in [CONTEXT.md](CONTEXT.md)):
 
-- **BLE Central** — connects to the treadmill's FTMS service and reads speed, distance, incline, cadence
-- **ANT+ Transmitter** — re-broadcasts data as an ANT+ Stride & Distance Sensor (device type 124) for Garmin watches
-- **BLE Peripheral** — re-advertises as `BLE_Bridge_Treadmill` so a mobile app can still connect and control the treadmill
+- **Treadmill Link** (`src/link.rs`) — BLE central: keeps discovering, connects to the treadmill's FTMS service within seconds of it powering on, and subscribes to its notifications
+- **ANT Broadcaster** (`src/ant.rs`, `src/sdm.rs`) — broadcasts speed, distance and strides as an ANT+ Stride & Distance Sensor (device type 124) for Garmin watches; silent while no treadmill is connected
+- **App Endpoint** (`src/app_endpoint.rs`) — BLE peripheral advertising as `BLE_Bridge_Treadmill`; forwards the treadmill's FTMS notifications to mobile apps verbatim ([ADR-0002](docs/adr/0002-raw-ftms-passthrough.md))
+
+With a single usable Bluetooth adapter the bridge runs in Degraded Mode: the App Endpoint is off, the watch still gets data.
+
+Failures are crash-only: a vanished treadmill is retried, anything unexpected exits nonzero and Docker restarts the container.
 
 ## Hardware requirements
 
@@ -60,17 +64,12 @@ The Raspberry Pi 3B has one onboard Bluetooth adapter (hci0, BT 5.0). A second U
   sudo systemctl daemon-reload
   ```
 
-**On the build machine (Rust, recommended):**
+**On the build machine** (only to build your own image; end users pull the published one):
 
 - Nix with flakes (provides the toolchain via the repo devshell / direnv)
 - Docker with buildx (used only to wrap the prebuilt binary in a scratch image)
 
-No QEMU needed — the Rust cross-compile is static musl, not emulation.
-
-**On the build machine (legacy Python):**
-
-- Docker with buildx
-- QEMU binfmt registered for arm64 (see build steps below)
+No QEMU needed — the cross-compile is static musl, not emulation.
 
 ## Deployment target
 
@@ -84,14 +83,19 @@ Set it in your shell, a `.envrc` (with [direnv](https://direnv.net/)), or your C
 
 ## Configuration
 
-All configuration is in the source files. Key settings:
+All settings are optional environment variables on the container (see `compose.example.yaml`):
 
-| Setting                 | File              | Description                                                                                                                                                                                 |
-| ----------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `x = 0`                 | `src/blebridge/__main__.py:14` | Which adapter index is used as BLE peripheral (the other is used for FTMS central). Set to `0` or `1` based on your adapter ordering. Verify with `bluetoothctl list` inside the container. |
-| `Device_Number = 12345` | `src/blebridge/antsend.py:13`   | ANT+ device number the Garmin watch pairs with                                                                                                                                              |
-| Speed range             | `src/blebridge/ftms.py`         | 1–16 km/h                                                                                                                                                                                   |
-| Incline range           | `src/blebridge/ftms.py`         | 0–10%                                                                                                                                                                                       |
+| Variable                     | Default                | Description                                                                                                                                  |
+| ---------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FTMS_BRIDGE_TREADMILL_MAC`  | unset: first FTMS device found | Pin the treadmill, e.g. when its FTMS UUID only appears after connecting                                                             |
+| `FTMS_BRIDGE_BLE_NAME`       | `BLE_Bridge_Treadmill` | Name the App Endpoint advertises to mobile apps                                                                                              |
+| `FTMS_BRIDGE_LINK_ADAPTER`   | auto                   | Adapter (`hciN`) for the Treadmill Link                                                                                                      |
+| `FTMS_BRIDGE_APP_ADAPTER`    | auto                   | Adapter (`hciN`) for the App Endpoint; must differ from the Link adapter                                                                     |
+| `FTMS_BRIDGE_SKIP_ADAPTERS`  | none                   | Comma- or space-separated adapter names or MACs never to touch (e.g. a dongle that crashes BlueZ when probed)                                          |
+| `ANT_DEVICE_NUMBER`          | `12345`                | ANT+ device number the watch pairs with                                                                                                      |
+| `RUST_LOG`                   | `info`                 | Log filter ([`tracing` `EnvFilter`](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html) syntax) |
+
+Automatic adapter selection probes which adapters can advertise: the Link gets first pick, the App Endpoint takes a different advertise-capable adapter. With none left, the bridge runs in Degraded Mode.
 
 ## Deployment
 
@@ -178,26 +182,6 @@ nix run .#test-bt -- --allow-no-frames           # idle-mode check
 The script matches by advertised name rather than any FTMS device so it does not
 accidentally connect to the physical treadmill when both are visible.
 
-### Legacy Python flow
-
-The Python bridge is retired once Rust is validated end-to-end. Until then:
-
-```bash
-docker run --privileged --rm tonistiigi/binfmt --install arm64   # register QEMU for arm64
-mise run build        # QEMU-emulated arm64 build -> blebridge.tar
-mise run deploy        # docker load + `compose.yaml up -d`
-```
-
-Expected output when everything works:
-
-```
-scanning
-ANT+ Channel is open
-FTMS Measurement Device Found! <treadmill name>
-Connecting to <treadmill name>
-BLE_central connected
-```
-
 ## Troubleshooting
 
 **Container won't start / exits immediately**
@@ -206,7 +190,7 @@ Check logs: `docker compose logs ftms-bridge`
 
 **Bluetooth adapter not found / cannot power adapter**
 
-`NET_ADMIN` capability is required to power BT adapters on and off. If it still fails, try `privileged: true` in `compose.yaml`.
+`NET_ADMIN` capability is required to power BT adapters on and off. If it still fails, try `privileged: true` in your compose file.
 
 **ANT+ stick not visible in container**
 
@@ -218,15 +202,15 @@ If a kernel module has claimed the stick, run on the Pi:
 echo "blacklist ant_usb" | sudo tee /etc/modprobe.d/blacklist-ant.conf && sudo reboot
 ```
 
-**Wrong adapter used for FTMS central**
+**Wrong adapter used for the Treadmill Link or App Endpoint**
 
-Check adapter order inside the container:
+The startup log names the adapter chosen for each role. List the adapters on the Pi (the image is `FROM scratch` and has no `bluetoothctl`):
 
 ```bash
-docker exec ftms-bridge bluetoothctl list
+bluetoothctl list
 ```
 
-If adapters are in the wrong order, change `x` in `src/blebridge/__main__.py` (0 or 1) and rebuild.
+Pin roles with `FTMS_BRIDGE_LINK_ADAPTER` / `FTMS_BRIDGE_APP_ADAPTER`, or exclude a misbehaving dongle with `FTMS_BRIDGE_SKIP_ADAPTERS` (see [Configuration](#configuration)).
 
 **Treadmill not found (scanning indefinitely)**
 
@@ -235,7 +219,7 @@ If adapters are in the wrong order, change `x` in `src/blebridge/__main__.py` (0
 
 **D-Bus errors**
 
-Ensure `/var/run/dbus` is mounted (see `compose.yaml`) and BlueZ is running on the Pi:
+Ensure `/run/dbus` is mounted (see `compose.example.yaml`) and BlueZ is running on the Pi:
 
 ```bash
 systemctl is-active bluetooth

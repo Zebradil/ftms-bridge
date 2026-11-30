@@ -15,7 +15,7 @@ pub const SUPPORTED_INCLINATION_RANGE: Uuid =
 pub const FITNESS_MACHINE_STATUS: Uuid = Uuid::from_u128(0x00002ada_0000_1000_8000_00805f9b34fb);
 
 // Hardcoded fallbacks served by the App Endpoint when the treadmill lacks the
-// matching read characteristic (values ported from the Python peripheral).
+// matching read characteristic (values ported from roethigj/blebridge).
 pub const FALLBACK_FEATURE: [u8; 8] = [0x0D, 0x16, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00];
 pub const FALLBACK_SPEED_RANGE: [u8; 6] = [0x64, 0x00, 0x40, 0x06, 0x0A, 0x00]; // 1.00–16.00 km/h, 0.10 step
 pub const FALLBACK_INCLINATION_RANGE: [u8; 6] = [0x00, 0x00, 0x64, 0x00, 0x05, 0x00]; // 0–10.0%, 0.05 step

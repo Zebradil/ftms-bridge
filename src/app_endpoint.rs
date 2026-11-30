@@ -225,7 +225,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fallbacks_are_the_python_values() {
+    fn fallbacks_match_original_values() {
         let r = ProxiedReads::default();
         assert_eq!(r.feature, ftms::FALLBACK_FEATURE);
         assert_eq!(r.speed_range, ftms::FALLBACK_SPEED_RANGE);
