@@ -3,8 +3,10 @@ name: CI
 # checks.x86_64-linux holds cargo fmt, clippy -D warnings, cargo test and the arm64 release build,
 # so building the check set covers all of them. The flake check evaluates every system.
 #
-# Runs that can read the cache secrets (main and same-repo pull requests) publish to the binary
-# cache; fork pull requests get no secrets and build without publishing.
+# x86_64-linux builds on the homelab runner pod in daddy's store, except for fork pull requests,
+# which stay on ubuntu-latest and get no secrets; it publishes to the kasha box from main only.
+# Routing forks away is not a security boundary (a fork can edit this file), so the repository
+# requires approval for every outside contributor's workflow run.
 #
 # The required status check is `ci / result`.
 
@@ -24,8 +26,13 @@ jobs:
       check-flake-args: --all-systems --no-build
       runner-mapping: |
         x86_64-linux:ubuntu-latest
+      self-hosted-runner-mapping: |
+        x86_64-linux:homelab
+      self-hosted-check-runner: homelab
+      box-url: ${{ vars.KASHA_BOX_URL }}
     secrets:
       cache-signing-key: ${{ secrets.CACHE_SIGNING_KEY }}
       cache-s3-url: ${{ vars.CACHE_S3_URL }}
       aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
       aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      box-token: ${{ secrets.KASHA_BOX_TOKEN }}
