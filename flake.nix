@@ -1,5 +1,5 @@
 {
-  description = "blebridge development environment";
+  description = "ftms-bridge development environment";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**blebridge** bridges a BLE FTMS treadmill to ANT+ Garmin watches and mobile apps simultaneously:
+**ftms-bridge** bridges a BLE FTMS treadmill to ANT+ Garmin watches and mobile apps simultaneously:
 - Connects to treadmill as a BLE client (FTMS service, UUID 1826)
 - Re-advertises treadmill as `BLE_Bridge_Treadmill` BLE peripheral for mobile app control
 - Transmits treadmill metrics to Garmin via ANT+ Stride & Distance Sensor (device type 124)

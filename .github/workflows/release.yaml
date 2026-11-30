@@ -58,5 +58,5 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/zebradil/blebridge:${{ github.ref_name }}
-            ghcr.io/zebradil/blebridge:latest
+            ghcr.io/zebradil/ftms-bridge:${{ github.ref_name }}
+            ghcr.io/zebradil/ftms-bridge:latest

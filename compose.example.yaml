@@ -4,7 +4,7 @@
 # Developers use compose.rust.yaml + `mise run deploy-rust` for a locally built image instead.
 services:
   blebridge:
-    image: ghcr.io/zebradil/blebridge:latest
+    image: ghcr.io/zebradil/ftms-bridge:latest
     container_name: blebridge
     restart: unless-stopped
     network_mode: host

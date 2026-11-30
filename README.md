@@ -1,4 +1,4 @@
-# blebridge
+# ftms-bridge
 
 Bridges a BLE FTMS treadmill to ANT+ (Garmin watches) and re-advertises as a BLE peripheral for mobile app control.
 
