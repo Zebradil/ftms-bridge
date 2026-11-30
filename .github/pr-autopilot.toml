@@ -1,0 +1,32 @@
+# Which dependency pull requests merge themselves, and which wait for a human.
+# Engine: https://github.com/Zebradil/pr-autopilot
+enabled = true
+
+# Documentation only — the engine never reads this table (ADR 0012). It records what onboarding
+# concluded about the repository, and why the policy below looks the way it does.
+#
+# release_mode: v* tags are pushed by hand; release.yaml builds and pushes the ghcr image.
+# deploys_from_main: nothing deploys from main; the Pi runs a tagged image or a manual
+#   `mise run deploy-rust`.
+# test_confidence: cargo fmt, clippy -D warnings and unit tests (SDM page math, FTMS speed parsing
+#   against captured fixtures, adapter assignment, App Endpoint fallbacks). A dependency that
+#   breaks the API fails the build; one that changes BLE (bluer/BlueZ) or USB (ant-rs/libusb)
+#   behaviour at runtime passes, since nothing runs against hardware.
+# criticality: once Control Commands land, the bridge relays speed commands to a treadmill in use;
+#   a bad update otherwise costs a walk's worth of watch data.
+[risk]
+release_mode      = "manual"
+deploys_from_main = false
+test_confidence   = "low"
+criticality       = "normal"
+
+# The only thing the engine consults. Values are verdicts; an update class that is absent here
+# escalates. Minor escalates, unlike the default shape, because the tests cannot see a runtime
+# behaviour change in the BLE or USB stack.
+[policy]
+patch    = "merge"
+minor    = "escalate"
+major    = "escalate"
+digest   = "merge"
+pin      = "merge"
+lockfile = "merge"
