@@ -28,7 +28,7 @@ the Python flow below it is legacy, kept until one walk session validates Rust.
 Rust — build locally and push to the Pi (`DOCKER_HOST` from `.envrc`):
 
 ```bash
-mise run build-rust        # nix pkgsCross -> static-musl binary -> blebridge:local tar (TARGET_ARCH=arm64|amd64, default arm64)
+mise run build-rust        # nix pkgsCross -> static-musl binary -> ftms-bridge:local tar (TARGET_ARCH=arm64|amd64, default arm64)
 mise run deploy-rust        # build-rust, then load the tar onto the Pi and `compose -f compose.rust.yaml up -d`
 mise run logs
 ```
@@ -36,7 +36,7 @@ mise run logs
 - `build-rust` uses **nix pkgsCross**, not `cross`: on a nix-managed host the
   devshell's nix compiler env leaks into `cross`'s build container and breaks it.
   `mise run build-rust-cross` keeps the CI `cross` recipe for a clean shell.
-- Deploy paths: `deploy-rust` = locally built `blebridge:local` (dev,
+- Deploy paths: `deploy-rust` = locally built `ftms-bridge:local` (dev,
   `compose.rust.yaml`, `pull_policy: never`); `deploy-rust-ghcr` = published
   ghcr image (end users copy `compose.example.yaml`).
 - Buildx runs locally (`DOCKER_HOST=''` in the task); load + compose target the

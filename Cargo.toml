@@ -1,5 +1,6 @@
 [package]
-name = "blebridge"
+name = "ftms-bridge"
+publish = false
 version = "0.1.0"
 edition = "2021"
 description = "Bridges a BLE FTMS treadmill to ANT+ Garmin watches and BLE mobile apps"

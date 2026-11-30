@@ -1,6 +1,6 @@
 .envrc
 blebridge.tar
-blebridge-rust.tar
+ftms-bridge-rust.tar
 /dist
 /target
 /result

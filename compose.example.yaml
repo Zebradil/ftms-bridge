@@ -3,9 +3,9 @@
 #   docker compose -f compose.example.yaml pull && docker compose -f compose.example.yaml up -d
 # Developers use compose.rust.yaml + `mise run deploy-rust` for a locally built image instead.
 services:
-  blebridge:
+  ftms-bridge:
     image: ghcr.io/zebradil/ftms-bridge:latest
-    container_name: blebridge
+    container_name: ftms-bridge
     restart: unless-stopped
     network_mode: host
     # Optional configuration (all have sensible defaults):

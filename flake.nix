@@ -20,7 +20,7 @@
       # This is the DEFAULT local build path (`mise run build-rust`), because on
       # a nix-managed host `cross` leaks the devshell's nix compiler env into its
       # build container and breaks. Build a binary directly with e.g.
-      #   nix build .#blebridge-arm64 -L
+      #   nix build .#ftms-bridge-arm64 -L
       packages.x86_64-linux =
         let
           pkgs = import nixpkgs { system = "x86_64-linux"; };
@@ -63,7 +63,7 @@
               craneLib = (crane.mkLib pkgs).overrideToolchain (_: toolchain);
               commonArgs = {
                 inherit src;
-                pname = "blebridge";
+                pname = "ftms-bridge";
                 version = "0.1.0";
                 strictDeps = true;
                 doCheck = false;
@@ -88,8 +88,8 @@
             });
         in
         {
-          blebridge-arm64 = mkBridge pkgs.pkgsCross.aarch64-multiplatform-musl;
-          blebridge-amd64 = mkBridge pkgs.pkgsCross.musl64;
+          ftms-bridge-arm64 = mkBridge pkgs.pkgsCross.aarch64-multiplatform-musl;
+          ftms-bridge-amd64 = mkBridge pkgs.pkgsCross.musl64;
         };
 
       apps = forAllSystems (
@@ -142,7 +142,7 @@
               # NOTE: cross fights this nix-managed host (leaked devshell compiler
               # env + nix-wrapped rustup), so run that task from a CLEAN shell with
               # a vanilla rustup toolchain. The DEFAULT `build-rust` uses nix
-              # pkgsCross instead (packages.*.blebridge-<arch>) and needs none of this.
+              # pkgsCross instead (packages.*.ftms-bridge-<arch>) and needs none of this.
               cargo-cross
             ];
             

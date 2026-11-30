@@ -1,12 +1,12 @@
 # Developer deploy: run the locally built Rust image on the Pi.
-# Driven by `mise run deploy-rust`, which cross-builds `blebridge:local`,
+# Driven by `mise run deploy-rust`, which cross-builds `ftms-bridge:local`,
 # loads the tar onto the Pi (via DOCKER_HOST), then `up -d` here.
 # pull_policy:never keeps the Pi from reaching ghcr for this local-only tag.
 services:
-  blebridge:
-    image: blebridge:local
+  ftms-bridge:
+    image: ftms-bridge:local
     pull_policy: never
-    container_name: blebridge
+    container_name: ftms-bridge
     restart: unless-stopped
     network_mode: host
     # NOTE: C1:5C:7A:44:82:B9 is the treadmill's Bluetooth AUDIO module (A2DP),

@@ -107,7 +107,7 @@ async fn can_advertise(adapter: &bluer::Adapter) -> bool {
     let probe = bluer::adv::Advertisement {
         advertisement_type: bluer::adv::Type::Peripheral,
         discoverable: Some(false),
-        local_name: Some("blebridge-probe".into()),
+        local_name: Some("ftms-bridge-probe".into()),
         ..Default::default()
     };
     adapter.advertise(probe).await.is_ok()
@@ -159,7 +159,7 @@ fn main() {
         .init();
 
     let rust_log = std::env::var("RUST_LOG").unwrap_or_else(|_| "info (default)".into());
-    tracing::info!(version = VERSION, rust_log, "blebridge starting");
+    tracing::info!(version = VERSION, rust_log, "ftms-bridge starting");
 
     let device_number = parse_ant_device_number(env_opt("ANT_DEVICE_NUMBER").as_deref())
         .unwrap_or_else(|e| {

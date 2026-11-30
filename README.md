@@ -114,11 +114,11 @@ Build the image locally and push it to the Pi in one step — no building on the
 resource-constrained Pi:
 
 ```bash
-mise run deploy-rust          # cross-builds blebridge:local, loads it onto the Pi, then `up -d`
+mise run deploy-rust          # cross-builds ftms-bridge:local, loads it onto the Pi, then `up -d`
 ```
 
 Under the hood `deploy-rust` runs `build-rust` (nix pkgsCross → static-musl
-binary → `blebridge:local` image tar via buildx) and then loads the tar onto the
+binary → `ftms-bridge:local` image tar via buildx) and then loads the tar onto the
 Pi and starts `compose.rust.yaml`. Select the arch with `TARGET_ARCH` (default
 `arm64`, the Pi):
 
@@ -202,7 +202,7 @@ BLE_central connected
 
 **Container won't start / exits immediately**
 
-Check logs: `docker compose logs blebridge`
+Check logs: `docker compose logs ftms-bridge`
 
 **Bluetooth adapter not found / cannot power adapter**
 
@@ -223,7 +223,7 @@ echo "blacklist ant_usb" | sudo tee /etc/modprobe.d/blacklist-ant.conf && sudo r
 Check adapter order inside the container:
 
 ```bash
-docker exec blebridge bluetoothctl list
+docker exec ftms-bridge bluetoothctl list
 ```
 
 If adapters are in the wrong order, change `x` in `src/blebridge/__main__.py` (0 or 1) and rebuild.
