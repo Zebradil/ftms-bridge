@@ -2,7 +2,7 @@
 
 Bridges a BLE FTMS treadmill to ANT+ (Garmin watches) and re-advertises as a BLE peripheral for mobile app control.
 
-Forked from [roethigj/blebridge](https://github.com/roethigj/blebridge). This fork adds Docker/Docker Compose support for headless deployment on a Raspberry Pi.
+Inspired by [roethigj/blebridge](https://github.com/roethigj/blebridge), which this project started as a fork of. It has since been rewritten in Rust (see [ADR-0001](docs/adr/0001-rust-rewrite.md)) and is maintained independently.
 
 ## How it works
 
