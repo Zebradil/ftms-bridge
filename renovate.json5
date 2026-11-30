@@ -1,0 +1,33 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:best-practices',
+    'helpers:pinGitHubActionDigestsToSemver',
+    'schedule:nonOfficeHours',
+  ],
+  // Machine-readable update classes for pr-autopilot. prHeader, not prBodyNotes: notes are
+  // compiled per upgrade, so the upgrades loop would render an empty list there.
+  prHeader: '<!-- pr-autopilot:upgrades [{{#each upgrades}}{"depName":"{{{depName}}}","updateType":"{{{updateType}}}","currentValue":"{{{currentValue}}}","newValue":"{{{newValue}}}","manager":"{{{manager}}}"}{{#unless @last}},{{/unless}}{{/each}}] -->',
+  // The autopilot merges main into PRs that fell behind; without its email here Renovate would
+  // treat those branches as modified and stop updating them.
+  gitIgnoredAuthors: [
+    'renovate[bot]@users.noreply.github.com',
+    'github-actions[bot]@users.noreply.github.com',
+    '332844929+zebradil-pr-autopilot[bot]@users.noreply.github.com',
+  ],
+  packageRules: [
+    {
+      description: 'Group GitHub Action updates into a single PR',
+      matchManagers: ['github-actions'],
+      groupName: 'github actions',
+      groupSlug: 'github-actions',
+    },
+    {
+      // compose.example.yaml tracks :latest on purpose (end users pull the newest release), and
+      // compose.rust.yaml uses the locally built ftms-bridge:local, which no registry has.
+      description: "Leave this project's own images alone",
+      matchPackageNames: ['ghcr.io/zebradil/ftms-bridge', 'ftms-bridge'],
+      enabled: false,
+    },
+  ],
+}
