@@ -44,14 +44,14 @@ fn assign_adapters(
     if let Some(n) = link_override {
         if !has(n) {
             return Err(format!(
-                "BLEBRIDGE_LINK_ADAPTER {n:?} not found in {names:?}"
+                "FTMS_BRIDGE_LINK_ADAPTER {n:?} not found in {names:?}"
             ));
         }
     }
     if let Some(n) = app_override {
         if !has(n) {
             return Err(format!(
-                "BLEBRIDGE_APP_ADAPTER {n:?} not found in {names:?}"
+                "FTMS_BRIDGE_APP_ADAPTER {n:?} not found in {names:?}"
             ));
         }
     }
@@ -60,7 +60,7 @@ fn assign_adapters(
     if let (Some(l), Some(a)) = (link_override, app_override) {
         if l == a {
             return Err(format!(
-                "BLEBRIDGE_LINK_ADAPTER and BLEBRIDGE_APP_ADAPTER both set to {l:?}; they need distinct adapters"
+                "FTMS_BRIDGE_LINK_ADAPTER and FTMS_BRIDGE_APP_ADAPTER both set to {l:?}; they need distinct adapters"
             ));
         }
     }
@@ -131,7 +131,7 @@ fn parse_treadmill_mac(raw: Option<&str>) -> Result<Option<bluer::Address>, Stri
             .trim()
             .parse()
             .map(Some)
-            .map_err(|e| format!("invalid BLEBRIDGE_TREADMILL_MAC {s:?}: {e}")),
+            .map_err(|e| format!("invalid FTMS_BRIDGE_TREADMILL_MAC {s:?}: {e}")),
     }
 }
 
@@ -166,12 +166,12 @@ fn main() {
             tracing::error!(e);
             std::process::exit(1);
         });
-    let treadmill_mac = parse_treadmill_mac(env_opt("BLEBRIDGE_TREADMILL_MAC").as_deref())
+    let treadmill_mac = parse_treadmill_mac(env_opt("FTMS_BRIDGE_TREADMILL_MAC").as_deref())
         .unwrap_or_else(|e| {
             tracing::error!(e);
             std::process::exit(1);
         });
-    let ble_name = env_opt("BLEBRIDGE_BLE_NAME").unwrap_or_else(|| DEFAULT_BLE_NAME.to_string());
+    let ble_name = env_opt("FTMS_BRIDGE_BLE_NAME").unwrap_or_else(|| DEFAULT_BLE_NAME.to_string());
 
     // The core is shared: the Treadmill Link feeds it connect/speed/disconnect
     // events, the ANT Broadcaster reads it on each TX slot. Both hold the lock
@@ -215,7 +215,7 @@ async fn run_ble(
     // CSR8510 (0a12:0001) on the Pi can't advertise or scan, and probing its
     // advertising path spews errors into the fragile BlueZ 5.55 daemon. Skip such
     // adapters entirely so we never probe or assign them.
-    let skip = parse_skip_list(env_opt("BLEBRIDGE_SKIP_ADAPTERS").as_deref());
+    let skip = parse_skip_list(env_opt("FTMS_BRIDGE_SKIP_ADAPTERS").as_deref());
     let mut names = Vec::new();
     for name in session.adapter_names().await? {
         let addr = match session.adapter(&name) {
@@ -230,7 +230,7 @@ async fn run_ble(
             tracing::info!(
                 adapter = name,
                 ?addr,
-                "skipping adapter (BLEBRIDGE_SKIP_ADAPTERS)"
+                "skipping adapter (FTMS_BRIDGE_SKIP_ADAPTERS)"
             );
         } else {
             names.push(name);
@@ -253,8 +253,8 @@ async fn run_ble(
 
     let assignment = assign_adapters(
         names,
-        env_opt("BLEBRIDGE_LINK_ADAPTER").as_deref(),
-        env_opt("BLEBRIDGE_APP_ADAPTER").as_deref(),
+        env_opt("FTMS_BRIDGE_LINK_ADAPTER").as_deref(),
+        env_opt("FTMS_BRIDGE_APP_ADAPTER").as_deref(),
         &advertisers,
     )
     .unwrap_or_else(|e| {
