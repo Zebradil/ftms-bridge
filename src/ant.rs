@@ -178,7 +178,7 @@ fn open_channel(driver: &mut UsbDriver<GlobalContext>, device_number: u16) -> Re
         "assign channel",
         &AssignChannel::new(CHANNEL, ChannelType::BidirectionalMaster, 0, None),
     )?;
-    // Transmission type 5 (0b101) matches the Python implementation:
+    // Transmission type 5 (0b101) matches roethigj/blebridge:
     // independent channel, global data pages used.
     send(
         driver,

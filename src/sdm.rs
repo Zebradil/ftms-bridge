@@ -1,10 +1,10 @@
 //! Pure SDM (Stride & Distance Sensor) page engine — the bridge core for the
 //! ANT Broadcaster. No I/O, no clock reads: timestamps arrive injected via
-//! [`Event::TxRequested`]. Math is a direct port of the Python
-//! `AntSend.Create_Next_DataPage` so golden tests lock in existing behavior.
+//! [`Event::TxRequested`]. Math is a direct port of roethigj/blebridge's
+//! `AntSend.Create_Next_DataPage`, so golden tests lock in its behavior.
 
 /// Fixed stride cadence in steps/min; SDM stride counting derives from it
-/// and elapsed time (matches the Python implementation).
+/// and elapsed time (matches roethigj/blebridge).
 pub const CADENCE_SPM: f64 = 160.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]

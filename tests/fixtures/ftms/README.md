@@ -2,8 +2,8 @@
 
 Raw FTMS frames captured from the real treadmill with `tools/capture_ftms.py`.
 These fixtures lock the Rust speed extraction and range proxying to the real
-device's behavior (issue #2). Tests must be able to consume them without the
-Python app — everything needed to parse is documented here.
+device's behavior (issue #2). Tests must be able to consume them without any
+capture tooling — everything needed to parse is documented here.
 
 ## File format
 
@@ -95,9 +95,20 @@ Instantaneous Speed reaching 12.0 (34 frames above the walking-mode 8.00).
 
 ## Capturing a session
 
-The Pi host has no `bluezero`; run the capture inside the deployed
-`blebridge` image (it has the deps + D-Bus access). One physical treadmill
-allows one BLE central, so stop the running bridge first, then restart it.
+The Pi host has no `bluezero`; run the capture inside the legacy Python
+`blebridge:latest` image (it has the deps + D-Bus access). That image is no
+longer built from `main`; if the Pi lacks it, build it once from `3ffcccb`, the
+last commit with the Python bridge (`DOCKER_HOST` pointing at the Pi):
+
+```bash
+git worktree add /tmp/blebridge-py 3ffcccb
+DOCKER_HOST= docker buildx build --platform linux/arm64 -t blebridge:latest \
+  --output type=docker,dest=blebridge.tar /tmp/blebridge-py
+docker load -i blebridge.tar
+```
+
+One physical treadmill allows one BLE central, so stop the running bridge
+first, then restart it.
 
 On the Pi:
 
@@ -106,7 +117,7 @@ On the Pi:
 scp tools/capture_ftms.py suok@<pi>:~/capture_ftms.py
 
 # stop bridge (frees treadmill) -> capture -> always restart bridge
-docker stop blebridge && \
+docker stop ftms-bridge && \
 docker run --rm -it --network host --cap-add NET_ADMIN \
   -v /var/run/dbus:/var/run/dbus \
   -v ~/capture_ftms.py:/capture_ftms.py \
@@ -114,7 +125,7 @@ docker run --rm -it --network host --cap-add NET_ADMIN \
   blebridge:latest \
   python3 /capture_ftms.py --adapter 00:1A:7D:DA:71:0B \
     --out /out/session-$(date +%Y%m%d).jsonl ; \
-docker start blebridge
+docker start ftms-bridge
 
 # pull the fixture back into the repo
 scp suok@<pi>:~/ftms/session-*.jsonl tests/fixtures/ftms/
