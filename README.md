@@ -169,7 +169,7 @@ Use it in two passes:
 Options:
 
 ```bash
-nix run .#test-bt -- --name My_Bridge_Name       # if BLEBRIDGE_BLE_NAME is set
+nix run .#test-bt -- --name My_Bridge_Name       # if FTMS_BRIDGE_BLE_NAME is set
 nix run .#test-bt -- --address AA:BB:CC:DD:EE:FF # skip scan and connect directly
 nix run .#test-bt -- --capture-seconds 60        # longer live capture
 nix run .#test-bt -- --allow-no-frames           # idle-mode check
