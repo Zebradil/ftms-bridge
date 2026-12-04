@@ -130,10 +130,6 @@ Pi and starts `compose.rust.yaml`. Select the arch with `TARGET_ARCH` (default
 TARGET_ARCH=amd64 mise run build-rust   # build only, e.g. for an x86_64 test host
 ```
 
-`build-rust` uses nix pkgsCross, not `cross`, because `cross` breaks inside the
-nix devshell. `mise run build-rust-cross` keeps the CI `cross` recipe for a
-clean shell.
-
 **End users** (no repo checkout / mise): copy `compose.example.yaml` to the host
 and run the published ghcr image directly:
 

@@ -29,9 +29,9 @@ mise run deploy-rust        # build-rust, then load the tar onto the Pi and `com
 mise run logs
 ```
 
-- `build-rust` uses **nix pkgsCross**, not `cross`: on a nix-managed host the
-  devshell's nix compiler env leaks into `cross`'s build container and breaks it.
-  `mise run build-rust-cross` keeps the CI `cross` recipe for a clean shell.
+- `build-rust` and the release workflow build the same flake package
+  (`packages.x86_64-linux.ftms-bridge-<arch>`, nix pkgsCross); CI builds and
+  caches the arm64 one on `main`, so a release ships that store path.
 - Deploy paths: `deploy-rust` = locally built `ftms-bridge:local` (dev,
   `compose.rust.yaml`, `pull_policy: never`); `deploy-rust-ghcr` = published
   ghcr image (end users copy `compose.example.yaml`).
@@ -39,7 +39,7 @@ mise run logs
   Pi. No QEMU needed — the cross-compile is static musl, not emulation.
 
 CI: `.github/workflows/ci.yaml` (Rust checks) and `release.yaml` (tagged
-`cross` build + multi-arch ghcr push).
+nix build + multi-arch ghcr push).
 
 ## Architecture
 
