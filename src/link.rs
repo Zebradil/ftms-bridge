@@ -13,7 +13,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use bluer::{Adapter, AdapterEvent, Address, Device, Uuid};
+use bluer::{Adapter, AdapterEvent, Address, Device, DeviceEvent, DeviceProperty, Uuid};
 use futures_util::{stream::select_all, StreamExt};
 
 use crate::app_endpoint::{AppBridge, ForwardFrame, FwdChar, ProxiedReads};
@@ -104,8 +104,8 @@ async fn is_treadmill(
     Ok(!is_own)
 }
 
-/// Connect, subscribe, and pump treadmill notifications until the streams end
-/// (disconnect). Always feeds speed to the ANT core; when `bridge` is present,
+/// Connect, subscribe, and pump treadmill notifications until the treadmill
+/// disconnects. Always feeds speed to the ANT core; when `bridge` is present,
 /// also proxies read characteristics and forwards all notify frames verbatim.
 async fn serve(
     core: &Arc<Mutex<SdmCore>>,
@@ -146,10 +146,31 @@ async fn serve(
     }
 
     let mut frames = std::pin::pin!(select_all(streams));
+    // The notify streams never report a disconnect: they end only when BlueZ
+    // removes the characteristic objects, and it keeps them cached after the
+    // link drops. Device1.Connected is the reliable signal. Subscribe before
+    // re-checking it so a drop in between is not missed.
+    let mut disconnected = std::pin::pin!(device.events().await?.filter(|e| {
+        std::future::ready(matches!(
+            e,
+            DeviceEvent::PropertyChanged(DeviceProperty::Connected(false))
+        ))
+    }));
+    if !device.is_connected().await? {
+        return Err(not_connected());
+    }
     core.lock().unwrap().handle(Event::TreadmillConnected);
     tracing::info!(addr = %device.address(), forwarding = bridge.is_some(), "treadmill connected");
 
-    while let Some((tag_kind, bytes)) = frames.next().await {
+    loop {
+        let (tag_kind, bytes) = tokio::select! {
+            frame = frames.next() => match frame {
+                Some(frame) => frame,
+                None => return Ok(()),
+            },
+            // Also fires when the events stream ends, i.e. the device was removed.
+            _ = disconnected.next() => return Err(not_connected()),
+        };
         if tag_kind == FwdChar::Measurement {
             if let Some(mps) = ftms::instantaneous_speed_mps(&bytes) {
                 core.lock().unwrap().handle(Event::SpeedUpdated(mps));
@@ -163,7 +184,13 @@ async fn serve(
             });
         }
     }
-    Ok(())
+}
+
+fn not_connected() -> bluer::Error {
+    bluer::Error {
+        kind: bluer::ErrorKind::Failed,
+        message: "treadmill disconnected".into(),
+    }
 }
 
 /// Read the treadmill's Fitness Machine Feature and supported range
