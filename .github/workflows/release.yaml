@@ -16,26 +16,39 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - target: x86_64-unknown-linux-musl
-            arch: amd64
-          - target: aarch64-unknown-linux-musl
-            arch: arm64
+    # Tags never come from forks, so a release builds on the homelab runner in the store where CI
+    # already built main's arm64 binary (checks.x86_64-linux.release-arm64) and ships that path.
+    # Fork pull requests stay on a hosted runner, as in ci.yaml.
+    runs-on: >-
+      ${{ (!github.event.pull_request
+           || github.event.pull_request.head.repo.full_name == github.repository)
+          && 'homelab' || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
-      # libusb is vendored (libusb1-sys "vendored" feature), so the static
-      # musl build needs no system libusb.
-      - uses: taiki-e/install-action@v2
+      - uses: zebradil/nix-ci/.github/actions/setup-nix@f28e0fef23c574c570d8d65d0140e6c1ad524263 # v4.4.2
         with:
-          tool: cross
-      - run: cross build --release --target ${{ matrix.target }}
+          extra-substituters: ${{ runner.environment == 'self-hosted' && vars.KASHA_BOX_URL || '' }}
+      # The homelab runner sets NIX_CI_STORE to its remote build store; `nix store cat` reads the
+      # binary out of whichever store holds it, so nothing is copied back into the runner's own.
+      - name: Build binaries
+        run: |
+          build=(nix build -L --no-link --print-out-paths)
+          cat=(nix store cat)
+          if [[ -n "${NIX_CI_STORE:-}" ]]; then
+            build+=(--store "$NIX_CI_STORE" --eval-store auto)
+            cat+=(--store "$NIX_CI_STORE")
+          fi
+          for arch in amd64 arm64; do
+            out=$("${build[@]}" ".#packages.x86_64-linux.ftms-bridge-$arch")
+            echo "ftms-bridge-$arch: \`$out\`" >> "$GITHUB_STEP_SUMMARY"
+            mkdir -p "dist/$arch"
+            "${cat[@]}" "$out/bin/ftms-bridge" > "dist/$arch/ftms-bridge"
+          done
+      # Layout for Dockerfile.rust: dist/<TARGETARCH>/ftms-bridge
       - uses: actions/upload-artifact@v4
         with:
-          name: ftms-bridge-${{ matrix.arch }}
-          path: target/${{ matrix.target }}/release/ftms-bridge
+          name: dist
+          path: dist
 
   image:
     needs: build
@@ -44,13 +57,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
+          name: dist
           path: dist
-      # Layout for Dockerfile.rust: dist/<TARGETARCH>/ftms-bridge
-      - run: |
-          mkdir -p dist/amd64 dist/arm64
-          mv dist/ftms-bridge-amd64/ftms-bridge dist/amd64/
-          mv dist/ftms-bridge-arm64/ftms-bridge dist/arm64/
-          chmod +x dist/amd64/ftms-bridge dist/arm64/ftms-bridge
+      # Artifacts drop the executable bit.
+      - run: chmod +x dist/amd64/ftms-bridge dist/arm64/ftms-bridge
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         if: github.event_name == 'push'

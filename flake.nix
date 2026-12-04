@@ -22,9 +22,8 @@
     in
     {
       # Static-musl cross builds via nixpkgs' pkgsCross -- no docker, no rustup.
-      # This is the DEFAULT local build path (`mise run build-rust`), because on
-      # a nix-managed host `cross` leaks the devshell's nix compiler env into its
-      # build container and breaks. Build a binary directly with e.g.
+      # The release workflow and `mise run build-rust` both build these. Build a
+      # binary directly with e.g.
       #   nix build .#ftms-bridge-arm64 -L
       packages.x86_64-linux =
         let
@@ -44,7 +43,7 @@
           # crane splits dependency compilation into its own cached derivation
           # (cargoArtifacts), so editing src/ no longer recompiles every dep.
           # Vendored libusb1-sys/libdbus-sys build C from source under the cross
-          # toolchain; that C friction is exactly what `cross`'s image hides.
+          # toolchain.
           mkBridge =
             crossPkgs:
             let
@@ -77,7 +76,7 @@
                 "CARGO_TARGET_${upper}_LINKER" = crossCc;
                 "CC_${underscored}" = crossCc; # for the cc crate (vendored C)
                 HOST_CC = "${pkgs.stdenv.cc}/bin/cc";
-                # Static musl, matching the cross/CI build. -lgcc resolves the
+                # Static musl. -lgcc resolves the
                 # __aarch64_ldadd4_sync atomics helper libdbus' vendored C needs
                 # but the -nodefaultlibs static-musl link otherwise drops.
                 RUSTFLAGS = "-C target-feature=+crt-static -C link-arg=-lgcc";
@@ -133,7 +132,8 @@
             }
           );
           test = craneLib.cargoTest (commonArgs // { inherit cargoArtifacts; });
-          # The Pi release binary; building it on main also caches it for `mise run build-rust`.
+          # The Pi release binary; building it on main caches it for the release workflow,
+          # which ships this store path, and for `mise run build-rust`.
           release-arm64 = self.packages.x86_64-linux.ftms-bridge-arm64;
         };
 
@@ -170,12 +170,6 @@
               mise
               # Standalone scripts in tools/ and tests/ (fixture self-check, BLE test rigs).
               python314
-              # `cross` binary for the parity task `mise run build-rust-cross`.
-              # NOTE: cross fights this nix-managed host (leaked devshell compiler
-              # env + nix-wrapped rustup), so run that task from a CLEAN shell with
-              # a vanilla rustup toolchain. The DEFAULT `build-rust` uses nix
-              # pkgsCross instead (packages.*.ftms-bridge-<arch>) and needs none of this.
-              cargo-cross
             ];
             
             shellHook = ''
