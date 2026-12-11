@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   ci:
-    uses: zebradil/nix-ci/.github/workflows/ci.yaml@f28e0fef23c574c570d8d65d0140e6c1ad524263 # v4.4.2
+    uses: zebradil/nix-ci/.github/workflows/ci.yaml@7c1c56f251dceddbed3bd7c1386386d805869f75 # v6.2.0
     with:
       discovery-types: checks
       check-flake-args: --all-systems --no-build
