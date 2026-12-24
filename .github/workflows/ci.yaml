@@ -27,8 +27,8 @@ jobs:
       runner-mapping: |
         x86_64-linux:ubuntu-latest
       self-hosted-runner-mapping: |
-        x86_64-linux:homelab
-      self-hosted-check-runner: homelab
+        x86_64-linux:${{ vars.HOMELAB_RUNNER }}
+      self-hosted-check-runner: ${{ vars.HOMELAB_RUNNER }}
       box-url: ${{ vars.KASHA_BOX_URL }}
     secrets:
       cache-signing-key: ${{ secrets.CACHE_SIGNING_KEY }}
