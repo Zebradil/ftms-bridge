@@ -24,9 +24,9 @@ jobs:
     # already built main's arm64 binary (checks.x86_64-linux.release-arm64) and ships that path.
     # Fork pull requests stay on a hosted runner, as in ci.yaml.
     runs-on: >-
-      ${{ (!github.event.pull_request
-           || github.event.pull_request.head.repo.full_name == github.repository)
-          && 'homelab' || 'ubuntu-latest' }}
+      ${{ github.event.pull_request
+          && github.event.pull_request.head.repo.full_name != github.repository
+          && 'ubuntu-latest' || vars.HOMELAB_RUNNER }}
     steps:
       - uses: actions/checkout@v4
       - uses: zebradil/nix-ci/.github/actions/setup-nix@f28e0fef23c574c570d8d65d0140e6c1ad524263 # v4.4.2
