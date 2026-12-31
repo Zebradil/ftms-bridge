@@ -29,7 +29,7 @@ jobs:
           && 'ubuntu-latest' || vars.HOMELAB_RUNNER }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: zebradil/nix-ci/.github/actions/setup-nix@f28e0fef23c574c570d8d65d0140e6c1ad524263 # v4.4.2
+      - uses: zebradil/nix-ci/.github/actions/setup-nix@9308528e3ecd1ee4a91d9cafaa8706b9be73e519 # v6.5.1
         with:
           extra-substituters: ${{ runner.environment == 'self-hosted' && vars.KASHA_BOX_URL || '' }}
       # The homelab runner sets NIX_CI_STORE to its remote build store; `nix store cat` reads the
